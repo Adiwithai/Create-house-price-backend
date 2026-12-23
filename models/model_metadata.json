@@ -1,0 +1,85 @@
+{
+  "best_api_model": "LinearRegression",
+  "features": [
+    "OverallQual",
+    "GrLivArea",
+    "GarageCars",
+    "TotalBsmtSF",
+    "FullBath",
+    "TotRmsAbvGrd",
+    "YearBuilt"
+  ],
+  "target": "SalePrice",
+  "target_transform": "log1p",
+  "api_cv_metrics": {
+    "RMSLE": 0.15648756114337195,
+    "MAE": 19840.690034200943,
+    "RMSE": 28422.22431076964,
+    "R2": 0.8720813504042624
+  },
+  "api_all_candidates_cv": {
+    "LinearRegression": {
+      "RMSLE": 0.15648756114337195,
+      "MAE": 19840.690034200943,
+      "RMSE": 28422.22431076964,
+      "R2": 0.8720813504042624
+    },
+    "Ridge(alpha=10)": {
+      "RMSLE": 0.15649975288009374,
+      "MAE": 19820.332057243486,
+      "RMSE": 28365.793617849395,
+      "R2": 0.8725887964056066
+    },
+    "RandomForest(200)": {
+      "RMSLE": 0.1649232979398086,
+      "MAE": 20245.918761124187,
+      "RMSE": 29666.879506718,
+      "R2": 0.8606325107323092
+    },
+    "GradientBoosting(200,lr=0.1)": {
+      "RMSLE": 0.15989631320848932,
+      "MAE": 19336.727950114408,
+      "RMSE": 28214.351229618518,
+      "R2": 0.8739456383029595
+    },
+    "HistGradientBoosting": {
+      "RMSLE": 0.16946781424130722,
+      "MAE": 20543.11958017933,
+      "RMSE": 29735.445364554784,
+      "R2": 0.8599875562025767
+    }
+  },
+  "kaggle_ensemble_cv_metrics": {
+    "RMSLE": 0.10693022993090023,
+    "MAE": 12793.226099504074,
+    "RMSE": 19567.923293645075,
+    "R2": 0.9393672570932933
+  },
+  "kaggle_models": [
+    "Ridge (alpha=10, scaled)",
+    "Lasso (alpha=0.0005, scaled)",
+    "ElasticNet (scaled)",
+    "RandomForest (600)",
+    "ExtraTrees (600)",
+    "GradientBoosting (orig params, log)",
+    "HistGradientBoosting",
+    "XGBoost",
+    "LightGBM"
+  ],
+  "stacking_weights": {
+    "Ridge (alpha=10, scaled)": 0.0,
+    "Lasso (alpha=0.0005, scaled)": 0.6758470313729775,
+    "ElasticNet (scaled)": 0.0,
+    "RandomForest (600)": 0.0,
+    "ExtraTrees (600)": 0.05104884419912073,
+    "GradientBoosting (orig params, log)": 0.0,
+    "HistGradientBoosting": 0.06614563858142203,
+    "XGBoost": 0.21629652803272983,
+    "LightGBM": 0.0
+  },
+  "scikit_learn_version": "1.6.1",
+  "pandas_version": "2.2.3",
+  "numpy_version": "2.2.6",
+  "train_rows_used": 1458,
+  "sample_prediction_usd": 201466.72260327727
+}
