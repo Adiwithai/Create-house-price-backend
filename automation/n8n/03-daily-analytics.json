@@ -1,0 +1,79 @@
+{
+  "name": "House Price \u2014 Daily Analytics",
+  "nodes": [
+    {
+      "id": "c1",
+      "name": "Daily 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c2",
+      "name": "Query Prediction Events (configure)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT count(*) AS predictions, avg(predicted_price) AS avg_price, min(predicted_price) AS min_price, max(predicted_price) AS max_price FROM prediction_events WHERE occurred_at >= now() - interval '1 day';",
+        "options": {}
+      }
+    },
+    {
+      "id": "c3",
+      "name": "Send Digest (configure email/Slack)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Daily 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Query Prediction Events (configure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Prediction Events (configure)": {
+      "main": [
+        [
+          {
+            "node": "Send Digest (configure email/Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

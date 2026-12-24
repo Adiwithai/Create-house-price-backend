@@ -1,0 +1,90 @@
+{
+  "name": "House Price \u2014 Prediction Event Processing",
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "Prediction Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "house-price-prediction",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Validate Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const e = $input.first().json.body ?? $input.first().json;\nconst required = ['OverallQual','GrLivArea','GarageCars','TotalBsmtSF','FullBath','TotRmsAbvGrd','YearBuilt'];\nconst missing = required.filter(k => typeof e.features?.[k] !== 'number');\nif (e.event_type !== 'prediction.completed' || missing.length || typeof e.predicted_price !== 'number') {\n  throw new Error('Invalid prediction event: ' + JSON.stringify({missing}));\n}\nreturn [{ json: { ...e, price_band: e.predicted_price < 150000 ? 'entry' : e.predicted_price < 300000 ? 'mid' : 'premium' } }];"
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Log to Database (configure)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "operation": "insert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "prediction_events"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Prediction Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Event": {
+      "main": [
+        [
+          {
+            "node": "Log to Database (configure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

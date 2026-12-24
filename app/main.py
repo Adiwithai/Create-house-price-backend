@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
+from app.events import emit_prediction_event
 from app.predictor import FEATURES, HousePricePredictor, ModelNotLoadedError
 from app.schemas import (
     ErrorResponse,
@@ -130,4 +131,5 @@ async def predict(house: HouseFeatures):
         logger.exception("Prediction failed")
         return error_response(500, "prediction_error",
                               "Prediction failed. Please try again later.")
+    emit_prediction_event(house.model_dump(), price)
     return PredictionResponse(success=True, predicted_price=price, currency="USD")
