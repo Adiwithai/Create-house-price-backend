@@ -1,0 +1,25 @@
+# Self-hosted n8n on Render (free tier) — Blueprint
+# Deploy: Render Dashboard -> New -> Blueprint -> select this repo,
+# or New -> Web Service -> Docker image: docker.io/n8nio/n8n:latest
+services:
+  - type: web
+    name: house-price-n8n
+    runtime: image
+    image:
+      url: docker.io/n8nio/n8n:latest
+    plan: free
+    envVars:
+      - key: N8N_PORT
+        value: "10000"
+      - key: PORT
+        value: "10000"
+      - key: N8N_PROTOCOL
+        value: https
+      - key: WEBHOOK_URL
+        sync: false  # set to https://<your-service>.onrender.com/ after first deploy
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true
+      - key: GENERIC_TIMEZONE
+        value: Asia/Dhaka
+      - key: N8N_RUNNERS_ENABLED
+        value: "true"

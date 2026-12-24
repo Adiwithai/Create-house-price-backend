@@ -36,3 +36,13 @@ Store DB credentials only in n8n's credential store. Weekly analytics and
 PDF reports build on the same table (schedule + aggregate + report node);
 GitHub/deployment notifications use n8n's GitHub trigger or Vercel/Render
 webhooks into a fourth workflow once accounts are connected.
+
+## Self-hosted n8n (free, full API included)
+Deploy `automation/render-n8n.yaml` as a Render Blueprint (or Web Service
+from Docker image `docker.io/n8nio/n8n:latest`), then set `WEBHOOK_URL` to
+the service URL. Create the owner account on first visit, then
+Settings → n8n API → Create an API key for Muse. Note: Render free tier
+sleeps when idle and its disk is ephemeral — workflows/credentials can be
+lost on redeploy unless a persistent disk or external Postgres
+(`DB_TYPE=postgresdb` + `DB_POSTGRESDB_*`) is configured. For the team
+demo this is acceptable; for production use a paid disk or Neon Postgres.
