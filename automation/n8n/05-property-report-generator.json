@@ -1,0 +1,80 @@
+{
+  "name": "05 \u00b7 House Price \u2014 Property Report Generator",
+  "nodes": [
+    {
+      "id": "e1",
+      "name": "Report Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "house-price-report",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "house-price-report"
+    },
+    {
+      "id": "e2",
+      "name": "Build HTML Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        470,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const e=$input.first().json.body ?? $input.first().json; const html='<html><body style=\"font-family:Georgia,serif;padding:40px;color:#102e20\"><h1>AI Property Intelligence Report</h1><h2>$'+Number(e.predicted_price).toLocaleString()+' '+(e.currency||'USD')+'</h2><pre>'+JSON.stringify(e.features,null,2)+'</pre><p>ML estimate from 7 features; not a professional appraisal.</p></body></html>'; return [{json:{html}}];"
+      }
+    },
+    {
+      "id": "e3",
+      "name": "Respond HTML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Report Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build HTML Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build HTML Report": {
+      "main": [
+        [
+          {
+            "node": "Respond HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

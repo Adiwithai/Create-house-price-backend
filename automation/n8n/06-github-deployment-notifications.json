@@ -1,0 +1,74 @@
+{
+  "name": "06 \u00b7 House Price \u2014 GitHub & Deployment Notifications",
+  "nodes": [
+    {
+      "id": "f1",
+      "name": "GitHub Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "house-price-github",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "house-price-github"
+    },
+    {
+      "id": "f2",
+      "name": "Format Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        470,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const e=$input.first().json.body ?? $input.first().json; const repo=e.repository?.full_name||'unknown'; const msg=e.head_commit?.message||e.action||'event'; return [{json:{notification:'GitHub: '+repo+' \u2014 '+msg, at:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "f3",
+      "name": "Send Notification (add email/Slack node here)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "GitHub Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Notification": {
+      "main": [
+        [
+          {
+            "node": "Send Notification (add email/Slack node here)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
