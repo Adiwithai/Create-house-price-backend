@@ -1,0 +1,96 @@
+{
+  "name": "06 \u00b7 House Price \u2014 GitHub & Deployment Notifications",
+  "nodes": [
+    {
+      "id": "f1",
+      "name": "GitHub Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "house-price-github",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "house-price-github"
+    },
+    {
+      "id": "f2",
+      "name": "Format Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        470,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const e=$input.first().json.body ?? $input.first().json; const repo=e.repository?.full_name||'unknown'; const msg=e.head_commit?.message||e.action||'event'; return [{json:{notification:'GitHub: '+repo+' \u2014 '+msg, at:new Date().toISOString()}}];"
+      }
+    },
+    {
+      "id": "f3",
+      "name": "Log Notification (Backend API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://house-price-api-65wu.onrender.com/internal/alerts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({kind:\"github\",message:$json.notification}) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "GitHub Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Notification": {
+      "main": [
+        [
+          {
+            "node": "Log Notification (Backend API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

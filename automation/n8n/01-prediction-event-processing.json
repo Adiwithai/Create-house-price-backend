@@ -1,5 +1,5 @@
 {
-  "name": "House Price \u2014 Prediction Event Processing",
+  "name": "01 \u00b7 House Price \u2014 Prediction Event Processing",
   "nodes": [
     {
       "id": "a1",
@@ -13,49 +13,72 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "house-price-prediction",
-        "responseMode": "onReceived",
+        "responseMode": "responseNode",
         "options": {}
-      }
+      },
+      "webhookId": "house-price-prediction"
     },
     {
       "id": "a2",
-      "name": "Validate Event",
+      "name": "Validate & Build Report",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        460,
+        470,
         300
       ],
       "parameters": {
-        "jsCode": "const e = $input.first().json.body ?? $input.first().json;\nconst required = ['OverallQual','GrLivArea','GarageCars','TotalBsmtSF','FullBath','TotRmsAbvGrd','YearBuilt'];\nconst missing = required.filter(k => typeof e.features?.[k] !== 'number');\nif (e.event_type !== 'prediction.completed' || missing.length || typeof e.predicted_price !== 'number') {\n  throw new Error('Invalid prediction event: ' + JSON.stringify({missing}));\n}\nreturn [{ json: { ...e, price_band: e.predicted_price < 150000 ? 'entry' : e.predicted_price < 300000 ? 'mid' : 'premium' } }];"
+        "jsCode": "const e = $input.first().json.body ?? $input.first().json;\nconst ranges = {OverallQual:[1,10],GrLivArea:[1,10000],GarageCars:[0,4],TotalBsmtSF:[0,10000],FullBath:[0,4],TotRmsAbvGrd:[1,20],YearBuilt:[1800,2030]};\nconst errors = [];\nfor (const [k,[lo,hi]] of Object.entries(ranges)) {\n  const v = e.features?.[k];\n  if (typeof v !== 'number' || v < lo || v > hi) errors.push(k + ' invalid: ' + v);\n}\nif (e.event_type !== 'prediction.completed') errors.push('event_type invalid');\nif (typeof e.predicted_price !== 'number' || e.predicted_price <= 0) errors.push('predicted_price invalid');\nif (errors.length) throw new Error('Validation failed: ' + errors.join('; '));\nconst band = e.predicted_price < 150000 ? 'entry' : e.predicted_price < 300000 ? 'mid' : 'premium';\nconst age = new Date().getFullYear() - e.features.YearBuilt;\nconst report = 'AI Property Intelligence Report\\nEstimate: $' + e.predicted_price.toLocaleString() + ' ' + e.currency +\n  ' ($' + e.price_per_sq_ft + '/sq ft, ' + band + ' band, ' + age + ' years old)\\nQuality ' +\n  e.features.OverallQual + '/10 | ' + e.features.GrLivArea + ' sq ft | ' + e.features.TotRmsAbvGrd +\n  ' rooms | ' + e.features.FullBath + ' bath | ' + e.features.GarageCars + '-car garage | ' +\n  e.features.TotalBsmtSF + ' sq ft basement | built ' + e.features.YearBuilt +\n  '\\nML estimate from 7 features; not a professional appraisal.';\nreturn [{ json: { ...e, price_band: band, property_age: age, report } }];"
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Persist Event (Backend API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://house-price-api-65wu.onrender.com/internal/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
+        }
       }
     },
     {
       "id": "a3",
-      "name": "Log to Database (configure)",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
       "position": [
-        680,
+        930,
         300
       ],
       "parameters": {
-        "operation": "insert",
-        "schema": {
-          "__rl": true,
-          "mode": "list",
-          "value": "public"
-        },
-        "table": {
-          "__rl": true,
-          "mode": "list",
-          "value": "prediction_events"
-        },
-        "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {}
-        },
-        "options": {}
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ received:true, event_id:$json.event_id, price_band:$json.price_band }) }}",
+        "options": {
+          "responseCode": 200
+        }
       }
     }
   ],
@@ -64,18 +87,23 @@
       "main": [
         [
           {
-            "node": "Validate Event",
+            "node": "Validate & Build Report",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Validate Event": {
+    "Validate & Build Report": {
       "main": [
         [
           {
-            "node": "Log to Database (configure)",
+            "node": "Persist Event (Backend API)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond OK",
             "type": "main",
             "index": 0
           }
