@@ -32,12 +32,45 @@
       }
     },
     {
+      "id": "a4",
+      "name": "Persist Event (Backend API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://house-price-api-65wu.onrender.com/internal/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
+        }
+      }
+    },
+    {
       "id": "a3",
       "name": "Respond OK",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        700,
+        930,
         300
       ],
       "parameters": {
@@ -64,6 +97,11 @@
     "Validate & Build Report": {
       "main": [
         [
+          {
+            "node": "Persist Event (Backend API)",
+            "type": "main",
+            "index": 0
+          },
           {
             "node": "Respond OK",
             "type": "main",

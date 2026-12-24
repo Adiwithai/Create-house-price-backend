@@ -43,7 +43,7 @@
     },
     {
       "id": "d3",
-      "name": "Fetch Backend Status",
+      "name": "Fetch Analytics (Backend API)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -51,9 +51,17 @@
         300
       ],
       "parameters": {
-        "url": "https://house-price-api-65wu.onrender.com/health",
+        "url": "https://house-price-api-65wu.onrender.com/internal/analytics?days=7",
         "options": {
           "timeout": 90000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
         }
       }
     },
@@ -67,19 +75,41 @@
         300
       ],
       "parameters": {
-        "jsCode": "const h=$input.first().json; return [{json:{digest:'House Price API digest', model_loaded:h.model_loaded, features:h.features, note:'Connect Postgres (see README) for prediction counts/averages from prediction_events.', at:new Date().toISOString()}}];"
+        "jsCode": "const a=$input.first().json; return [{json:{digest:'Weekly analytics', predictions:a.predictions, avg_price:a.avg_price, bands:a.bands, alerts:a.alerts, at:new Date().toISOString()}}];"
       }
     },
     {
       "id": "d5",
-      "name": "Send Digest (add email/Slack node here)",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "name": "Log Digest (Backend API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         930,
         300
       ],
-      "parameters": {}
+      "parameters": {
+        "method": "POST",
+        "url": "https://house-price-api-65wu.onrender.com/internal/alerts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({kind:\"analytics_digest\",message:JSON.stringify($json)}) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
+        }
+      }
     }
   ],
   "connections": {
@@ -87,7 +117,7 @@
       "main": [
         [
           {
-            "node": "Fetch Backend Status",
+            "node": "Fetch Analytics (Backend API)",
             "type": "main",
             "index": 0
           }
@@ -98,14 +128,14 @@
       "main": [
         [
           {
-            "node": "Fetch Backend Status",
+            "node": "Fetch Analytics (Backend API)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch Backend Status": {
+    "Fetch Analytics (Backend API)": {
       "main": [
         [
           {
@@ -120,7 +150,7 @@
       "main": [
         [
           {
-            "node": "Send Digest (add email/Slack node here)",
+            "node": "Log Digest (Backend API)",
             "type": "main",
             "index": 0
           }

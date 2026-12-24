@@ -33,14 +33,36 @@
     },
     {
       "id": "f3",
-      "name": "Send Notification (add email/Slack node here)",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "name": "Log Notification (Backend API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         700,
         300
       ],
-      "parameters": {}
+      "parameters": {
+        "method": "POST",
+        "url": "https://house-price-api-65wu.onrender.com/internal/alerts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({kind:\"github\",message:$json.notification}) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
+        }
+      }
     }
   ],
   "connections": {
@@ -59,7 +81,7 @@
       "main": [
         [
           {
-            "node": "Send Notification (add email/Slack node here)",
+            "node": "Log Notification (Backend API)",
             "type": "main",
             "index": 0
           }

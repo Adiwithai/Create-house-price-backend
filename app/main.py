@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
+from app.automation import record_event, router as automation_router
 from app.events import emit_prediction_event
 from app.predictor import FEATURES, HousePricePredictor, ModelNotLoadedError
 from app.schemas import (
@@ -65,6 +66,9 @@ app.add_middleware(
 def error_response(status_code: int, code: str, message: str, details=None) -> JSONResponse:
     body = ErrorResponse(error={"code": code, "message": message, "details": details})
     return JSONResponse(status_code=status_code, content=body.model_dump())
+
+
+app.include_router(automation_router)
 
 
 @app.exception_handler(RequestValidationError)
@@ -132,4 +136,14 @@ async def predict(house: HouseFeatures):
         return error_response(500, "prediction_error",
                               "Prediction failed. Please try again later.")
     emit_prediction_event(house.model_dump(), price)
+    try:
+        import uuid as _uuid
+        from datetime import datetime as _dt, timezone as _tz
+        record_event({"event_id": str(_uuid.uuid4()), "event_type": "prediction.completed",
+                      "occurred_at": _dt.now(_tz.utc).isoformat(),
+                      "features": house.model_dump(), "predicted_price": price,
+                      "currency": "USD",
+                      "price_per_sq_ft": round(price / house.GrLivArea, 2) if house.GrLivArea else None})
+    except Exception:
+        logger.exception("Local event store failed")
     return PredictionResponse(success=True, predicted_price=price, currency="USD")

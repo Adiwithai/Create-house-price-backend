@@ -74,14 +74,36 @@
     },
     {
       "id": "b4",
-      "name": "ALERT: Backend Down (add email/Slack node here)",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "name": "Log Alert (Backend API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         930,
         420
       ],
-      "parameters": {}
+      "parameters": {
+        "method": "POST",
+        "url": "https://house-price-api-65wu.onrender.com/internal/alerts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({kind:\"health\",message:\"Backend health check failed: model not loaded\"}) }}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
+        }
+      }
     },
     {
       "id": "b5",
@@ -129,7 +151,7 @@
         ],
         [
           {
-            "node": "ALERT: Backend Down (add email/Slack node here)",
+            "node": "Log Alert (Backend API)",
             "type": "main",
             "index": 0
           }

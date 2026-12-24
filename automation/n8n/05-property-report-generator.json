@@ -20,20 +20,36 @@
     },
     {
       "id": "e2",
-      "name": "Build HTML Report",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "name": "Fetch PDF Report (Backend API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         470,
         300
       ],
       "parameters": {
-        "jsCode": "const e=$input.first().json.body ?? $input.first().json; const html='<html><body style=\"font-family:Georgia,serif;padding:40px;color:#102e20\"><h1>AI Property Intelligence Report</h1><h2>$'+Number(e.predicted_price).toLocaleString()+' '+(e.currency||'USD')+'</h2><pre>'+JSON.stringify(e.features,null,2)+'</pre><p>ML estimate from 7 features; not a professional appraisal.</p></body></html>'; return [{json:{html}}];"
+        "method": "GET",
+        "url": "={{ 'https://house-price-api-65wu.onrender.com/internal/report/' + ($json.body?.event_id ?? $json.event_id) + '.pdf' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
+        }
       }
     },
     {
       "id": "e3",
-      "name": "Respond HTML",
+      "name": "Respond PDF",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
@@ -41,8 +57,8 @@
         300
       ],
       "parameters": {
-        "respondWith": "text",
-        "responseBody": "={{ $json.html }}",
+        "respondWith": "binary",
+        "responseDataSource": "firstEntryBinary",
         "options": {
           "responseCode": 200
         }
@@ -54,18 +70,18 @@
       "main": [
         [
           {
-            "node": "Build HTML Report",
+            "node": "Fetch PDF Report (Backend API)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build HTML Report": {
+    "Fetch PDF Report (Backend API)": {
       "main": [
         [
           {
-            "node": "Respond HTML",
+            "node": "Respond PDF",
             "type": "main",
             "index": 0
           }
