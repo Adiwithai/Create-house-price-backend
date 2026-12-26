@@ -13,3 +13,9 @@ services:
         value: production
       - key: CORS_ORIGINS
         sync: false  # set to your frontend URL in the Render dashboard
+      - key: INTERNAL_API_SECRET
+        sync: false  # set in Render dashboard; same value as n8n Header Auth
+      - key: N8N_WEBHOOK_URL
+        sync: false  # https://manchestermalboro1.app.n8n.cloud/webhook/house-price-prediction
+      - key: N8N_WEBHOOK_SECRET
+        sync: false  # same value as INTERNAL_API_SECRET

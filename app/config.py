@@ -25,7 +25,7 @@ def _cors_origins() -> list[str]:
 @dataclass(frozen=True)
 class Settings:
     app_name: str = os.getenv("APP_NAME", "House Price Prediction API")
-    app_version: str = os.getenv("APP_VERSION", "1.0.0")
+    app_version: str = os.getenv("APP_VERSION", "1.1.0")
     environment: str = os.getenv("ENVIRONMENT", "development")
     model_path: Path = Path(
         os.getenv("MODEL_PATH", str(BACKEND_ROOT / "models" / "house_price_model.joblib"))
