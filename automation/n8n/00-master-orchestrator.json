@@ -118,6 +118,17 @@
           }
         ]
       ]
+    },
+    "Run Analytics Check": {
+      "main": [
+        [
+          {
+            "node": "Central Log (Backend API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
