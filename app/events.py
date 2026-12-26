@@ -53,3 +53,13 @@ def emit_prediction_event(features: dict, predicted_price: float, currency: str 
     }
     secret = os.getenv("N8N_WEBHOOK_SECRET", "")
     threading.Thread(target=_send, args=(url, secret, payload), daemon=True).start()
+    # Trigger PDF report generation for the same event (production webhook).
+    report_url = os.getenv("N8N_REPORT_WEBHOOK_URL", "").strip()
+    if not report_url and "/webhook/" in url:
+        report_url = url.rsplit("/", 1)[0] + "/house-price-report"
+    if report_url:
+        report_payload = {"event_id": payload["event_id"],
+                          "event_type": "report.requested",
+                          "features": features, "predicted_price": predicted_price}
+        threading.Thread(target=_send, args=(report_url, secret, report_payload),
+                         daemon=True).start()
