@@ -15,6 +15,7 @@ import uuid
 from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
+LAST_DISPATCH: dict = {}  # path -> {status, at} for diagnostics (no secrets)
 
 
 def _send(url: str, secret: str, payload: dict) -> None:
@@ -28,11 +29,17 @@ def _send(url: str, secret: str, payload: dict) -> None:
         try:
             request = urllib.request.Request(url, data=body, headers=headers, method="POST")
             with urllib.request.urlopen(request, timeout=5) as response:
+                LAST_DISPATCH[url.rsplit("/", 1)[-1]] = {
+                    "http_status": response.status,
+                    "at": datetime.now(timezone.utc).isoformat()}
                 if response.status < 300:
                     return
                 logger.warning("n8n event rejected: HTTP %s", response.status)
                 return
         except Exception as exc:  # never break predictions
+            LAST_DISPATCH[url.rsplit("/", 1)[-1]] = {
+                "error": str(exc)[:120],
+                "at": datetime.now(timezone.utc).isoformat()}
             logger.warning("n8n event attempt %d failed: %s", attempt + 1, exc)
 
 

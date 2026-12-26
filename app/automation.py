@@ -159,6 +159,7 @@ def status():
         "internal_secret_configured": bool(os.getenv("INTERNAL_API_SECRET")),
         "n8n_webhook_url_configured": bool(os.getenv("N8N_WEBHOOK_URL")),
         "n8n_webhook_secret_configured": bool(os.getenv("N8N_WEBHOOK_SECRET")),
+        "last_dispatch": __import__("app.events", fromlist=["LAST_DISPATCH"]).LAST_DISPATCH,
         "n8n_webhook_host": (os.getenv("N8N_WEBHOOK_URL", "").split("/")[2]
                              if "//" in os.getenv("N8N_WEBHOOK_URL", "") else None),
     }
