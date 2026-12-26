@@ -1,0 +1,128 @@
+{
+  "name": "00 \u00b7 HP MASTER \u2014 Automation Orchestrator",
+  "nodes": [
+    {
+      "id": "m1",
+      "name": "Master Schedule (15 min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "m2",
+      "name": "Run Health Monitoring",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        470,
+        180
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "02 \u00b7 House Price \u2014 API Health Monitor & Alerts"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "m3",
+      "name": "Run Analytics Check",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        470,
+        420
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "04 \u00b7 House Price \u2014 Daily & Weekly Analytics"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "m4",
+      "name": "Central Log (Backend API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://house-price-api-65wu.onrender.com/internal/alerts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({kind:\"master_orchestration\",message:\"Master cycle completed\"}) }}",
+        "options": {
+          "timeout": 90000,
+          "retry": {
+            "maxTries": 3,
+            "waitBetweenTries": 5000
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "House Price Internal Secret"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Master Schedule (15 min)": {
+      "main": [
+        [
+          {
+            "node": "Run Health Monitoring",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Run Analytics Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Health Monitoring": {
+      "main": [
+        [
+          {
+            "node": "Central Log (Backend API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "03 \u00b7 House Price \u2014 Error Handler"
+  },
+  "pinData": {}
+}
