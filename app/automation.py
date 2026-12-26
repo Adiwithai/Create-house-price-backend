@@ -149,3 +149,16 @@ def report_pdf(event_id: str, x_internal_secret: str | None = Header(None)):
     lines = [line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)") for line in lines]
     return Response(content=_pdf(lines), media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="report-{event_id}.pdf"'})
+
+
+@router.get("/status")
+def status():
+    """Booleans only — proves env wiring without exposing secret values."""
+    return {
+        "success": True,
+        "internal_secret_configured": bool(os.getenv("INTERNAL_API_SECRET")),
+        "n8n_webhook_url_configured": bool(os.getenv("N8N_WEBHOOK_URL")),
+        "n8n_webhook_secret_configured": bool(os.getenv("N8N_WEBHOOK_SECRET")),
+        "n8n_webhook_host": (os.getenv("N8N_WEBHOOK_URL", "").split("/")[2]
+                             if "//" in os.getenv("N8N_WEBHOOK_URL", "") else None),
+    }
