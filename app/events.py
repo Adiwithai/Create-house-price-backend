@@ -21,6 +21,7 @@ def _send(url: str, secret: str, payload: dict) -> None:
     body = json.dumps(payload).encode()
     headers = {"Content-Type": "application/json", "X-Event-Id": payload["event_id"]}
     if secret:
+        headers["X-Webhook-Secret"] = secret
         headers["X-Signature"] = "sha256=" + hmac.new(
             secret.encode(), body, hashlib.sha256).hexdigest()
     for attempt in range(3):
