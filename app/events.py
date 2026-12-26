@@ -63,3 +63,10 @@ def emit_prediction_event(features: dict, predicted_price: float, currency: str 
                           "features": features, "predicted_price": predicted_price}
         threading.Thread(target=_send, args=(report_url, secret, report_payload),
                          daemon=True).start()
+    # Trigger Gmail notification workflow with the full event payload.
+    email_url = os.getenv("N8N_EMAIL_WEBHOOK_URL", "").strip()
+    if not email_url and "/webhook/" in url:
+        email_url = url.rsplit("/", 1)[0] + "/house-price-email"
+    if email_url:
+        threading.Thread(target=_send, args=(email_url, secret, payload),
+                         daemon=True).start()

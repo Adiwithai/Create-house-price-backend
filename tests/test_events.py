@@ -15,7 +15,7 @@ def test_emits_when_configured(monkeypatch):
     monkeypatch.setenv("N8N_WEBHOOK_URL", "https://example.app.n8n.cloud/webhook/prediction")
     with patch("app.events.threading.Thread") as thread:
         emit_prediction_event(FEATURES, 229789.97)
-    assert thread.call_count == 2
+    assert thread.call_count == 3
 
 def test_sends_webhook_secret_header():
     import json as _json
