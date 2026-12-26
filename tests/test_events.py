@@ -16,3 +16,19 @@ def test_emits_when_configured(monkeypatch):
     with patch("app.events.threading.Thread") as thread:
         emit_prediction_event(FEATURES, 229789.97)
     thread.assert_called_once()
+
+def test_sends_webhook_secret_header():
+    import json as _json
+    from unittest.mock import MagicMock, patch as _patch
+    from app.events import _send
+    captured = {}
+    def fake_urlopen(request, timeout=0):
+        captured.update(dict(request.header_items()))
+        m = MagicMock(); m.status = 200
+        m.__enter__ = lambda s: m; m.__exit__ = lambda s, *a: False
+        return m
+    with _patch("app.events.urllib.request.urlopen", fake_urlopen):
+        _send("https://example.app.n8n.cloud/webhook/house-price-prediction",
+              "s3cret", {"event_id": "e1"})
+    assert captured.get("X-webhook-secret") == "s3cret"
+    assert captured.get("X-signature", "").startswith("sha256=")
