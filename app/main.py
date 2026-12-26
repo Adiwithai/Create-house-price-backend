@@ -14,6 +14,8 @@ import sklearn
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+import time as _time, uuid as _uuid, logging as _logging
+_req_logger = _logging.getLogger("requests")
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -52,6 +54,17 @@ app = FastAPI(
     ),
     lifespan=lifespan,
 )
+
+@app.middleware("http")
+async def request_id_middleware(request, call_next):
+    rid = request.headers.get("X-Request-Id") or str(_uuid.uuid4())
+    start = _time.time()
+    response = await call_next(request)
+    response.headers["X-Request-Id"] = rid
+    _req_logger.info("%s %s %s %.0fms rid=%s", request.method, request.url.path,
+                     response.status_code, (_time.time()-start)*1000, rid)
+    return response
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -147,3 +160,13 @@ async def predict(house: HouseFeatures):
     except Exception:
         logger.exception("Local event store failed")
     return PredictionResponse(success=True, predicted_price=price, currency="USD")
+
+
+@app.get("/ready", tags=["General"], summary="Readiness: model loaded")
+def ready():
+    if not predictor.is_loaded:
+        return JSONResponse(status_code=503, content={
+            "success": False, "ready": False,
+            "error": {"code": "model_not_loaded",
+                      "message": "Model is not loaded", "details": None}})
+    return {"success": True, "ready": True, "model_loaded": True}
