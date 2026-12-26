@@ -15,7 +15,7 @@ def test_emits_when_configured(monkeypatch):
     monkeypatch.setenv("N8N_WEBHOOK_URL", "https://example.app.n8n.cloud/webhook/prediction")
     with patch("app.events.threading.Thread") as thread:
         emit_prediction_event(FEATURES, 229789.97)
-    thread.assert_called_once()
+    assert thread.call_count == 2
 
 def test_sends_webhook_secret_header():
     import json as _json
@@ -32,3 +32,20 @@ def test_sends_webhook_secret_header():
               "s3cret", {"event_id": "e1"})
     assert captured.get("X-webhook-secret") == "s3cret"
     assert captured.get("X-signature", "").startswith("sha256=")
+
+def test_report_webhook_triggered(monkeypatch):
+    import app.events as ev
+    sent = []
+    monkeypatch.setenv("N8N_WEBHOOK_URL", "https://x.app.n8n.cloud/webhook/house-price-prediction")
+    monkeypatch.setenv("N8N_WEBHOOK_SECRET", "s")
+    monkeypatch.setattr(ev, "_send", lambda url, secret, payload: sent.append((url, payload)))
+    import threading
+    orig = threading.Thread
+    class SyncThread(orig):
+        def start(self): self.run()
+    monkeypatch.setattr(ev.threading, "Thread", SyncThread)
+    ev.emit_prediction_event({"GrLivArea": 2000}, 229789.97)
+    urls = [u for u, _ in sent]
+    assert urls[0].endswith("/house-price-prediction")
+    assert urls[1].endswith("/house-price-report")
+    assert sent[0][1]["event_id"] == sent[1][1]["event_id"]
